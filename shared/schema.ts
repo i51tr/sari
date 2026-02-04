@@ -1,18 +1,51 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, real, doublePrecision } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// Export auth models so they are included in the schema
+export * from "./models/auth";
+
+// === TABLE DEFINITIONS ===
+
+// Sensor Readings
+export const readings = pgTable("readings", {
+  id: serial("id").primaryKey(),
+  current: doublePrecision("current").notNull(), // Amperes
+  voltage: doublePrecision("voltage").notNull(), // Volts
+  leakageCurrent: doublePrecision("leakage_current").notNull(), // mA
+  temperature: doublePrecision("temperature").notNull(), // Celsius
+  power: doublePrecision("power").notNull(), // Watts (calculated)
+  riskLevel: text("risk_level", { enum: ["SAFE", "MODERATE", "HIGH", "CRITICAL"] }).notNull().default("SAFE"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// Alerts/Hazards
+export const alerts = pgTable("alerts", {
+  id: serial("id").primaryKey(),
+  type: text("type", { enum: ["LEAKAGE", "OVERLOAD", "OVERHEATING", "SHORT_CIRCUIT"] }).notNull(),
+  message: text("message").notNull(),
+  severity: text("severity", { enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }).notNull(),
+  isRead: boolean("is_read").default(false).notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// === SCHEMAS ===
+export const insertReadingSchema = createInsertSchema(readings).omit({ id: true, timestamp: true });
+export const insertAlertSchema = createInsertSchema(alerts).omit({ id: true, timestamp: true });
+
+// === EXPLICIT TYPES ===
+export type Reading = typeof readings.$inferSelect;
+export type InsertReading = z.infer<typeof insertReadingSchema>;
+
+export type Alert = typeof alerts.$inferSelect;
+export type InsertAlert = z.infer<typeof insertAlertSchema>;
+
+// Request/Response Types
+export type ReadingResponse = Reading;
+export type AlertResponse = Alert;
+
+export type SimulationConfig = {
+  isRunning: boolean;
+  scenario: "NORMAL" | "LEAKAGE_FAULT" | "OVERLOAD" | "OVERHEATING";
+};

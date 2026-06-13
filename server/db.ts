@@ -10,5 +10,21 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// التعديل هنا: أضفنا إعدادات SSL لضمان قبول الاتصال من الماك إلى Neon
+export const pool = new Pool({ 
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false // هذا السطر يحل مشكلة Connection error في بيئة التطوير
+  }
+});
+
+// اختبار بسيط للتأكد من الاتصال
+pool.on('connect', () => {
+  console.log('Successfully connected to Neon Database!');
+});
+
+pool.on('error', (err) => {
+  console.error('Unexpected error on idle client', err);
+});
+
 export const db = drizzle(pool, { schema });

@@ -8,30 +8,54 @@ import {
   type InsertAlert,
   type SimulationConfig
 } from "@shared/schema";
-import { eq, desc, sql } from "drizzle-orm";
+import { users, type User, type InsertUser } from "@shared/models/auth";
+import { eq, desc } from "drizzle-orm";
+import session from "express-session";
+import connectPg from "connect-pg-simple";
+
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
-  // Readings
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
   addReading(reading: InsertReading): Promise<Reading>;
   getLatestReading(): Promise<Reading | undefined>;
   getReadingsHistory(limit: number): Promise<Reading[]>;
-  
-  // Alerts
   createAlert(alert: InsertAlert): Promise<Alert>;
   getAlerts(): Promise<Alert[]>;
   markAlertAsRead(id: number): Promise<Alert | undefined>;
-  
-  // Simulation State (In-memory is fine for this)
   getSimulationConfig(): Promise<SimulationConfig>;
   updateSimulationConfig(config: Partial<SimulationConfig>): Promise<SimulationConfig>;
+  sessionStore: session.Store;
 }
 
 export class DatabaseStorage implements IStorage {
-  // In-memory simulation state
+  public sessionStore: session.Store;
   private simulationConfig: SimulationConfig = {
     isRunning: true,
     scenario: "NORMAL"
   };
+
+constructor() {
+    // سنستخدم الذاكرة المؤقتة (Memory) بدلاً من Postgres لحل المشكلة فوراً
+    this.sessionStore = new session.MemoryStore();
+  }
+
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
 
   async addReading(reading: InsertReading): Promise<Reading> {
     const [newReading] = await db.insert(readings).values(reading).returning();
@@ -39,20 +63,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLatestReading(): Promise<Reading | undefined> {
-    const [reading] = await db
-      .select()
-      .from(readings)
-      .orderBy(desc(readings.timestamp))
-      .limit(1);
+    const [reading] = await db.select().from(readings).orderBy(desc(readings.timestamp)).limit(1);
     return reading;
   }
 
   async getReadingsHistory(limit: number): Promise<Reading[]> {
-    return await db
-      .select()
-      .from(readings)
-      .orderBy(desc(readings.timestamp))
-      .limit(limit);
+    return await db.select().from(readings).orderBy(desc(readings.timestamp)).limit(limit);
   }
 
   async createAlert(alert: InsertAlert): Promise<Alert> {
@@ -61,18 +77,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAlerts(): Promise<Alert[]> {
-    return await db
-      .select()
-      .from(alerts)
-      .orderBy(desc(alerts.timestamp));
+    return await db.select().from(alerts).orderBy(desc(alerts.timestamp));
   }
 
   async markAlertAsRead(id: number): Promise<Alert | undefined> {
-    const [updated] = await db
-      .update(alerts)
-      .set({ isRead: true })
-      .where(eq(alerts.id, id))
-      .returning();
+    const [updated] = await db.update(alerts).set({ isRead: true }).where(eq(alerts.id, id)).returning();
     return updated;
   }
 

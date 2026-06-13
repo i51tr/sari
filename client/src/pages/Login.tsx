@@ -1,78 +1,149 @@
-import { Zap, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
-import { useEffect } from "react";
+import { useState, useEffect } from "react"; 
+import { Loader2 } from "lucide-react";
+import { useAuth } from "../hooks/use-auth";
 import { useLocation } from "wouter";
 
 export default function Login() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const [isLogin, setIsLogin] = useState(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  const { login, user } = useAuth() as any; 
   const [, setLocation] = useLocation();
 
+  // توجيه المستخدم إذا كان مسجلاً بالفعل
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
+    if (user) {
       setLocation("/");
     }
-  }, [isAuthenticated, isLoading, setLocation]);
+  }, [user, setLocation]);
+
+  if (user) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsProcessing(true);
+    
+    try {
+      if (isLogin) {
+        await login({ username, password });
+      } else {
+        const response = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+
+        if (response.ok) {
+          await login({ username, password });
+        } else {
+          const data = await response.json();
+          alert("Error: " + (data.message || "Failed to register"));
+        }
+      }
+    } catch (error) {
+      console.error("Auth error:", error);
+      alert("Connection error. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen w-full flex bg-background">
-      {/* Left Panel - Branding */}
-      <div className="hidden lg:flex w-1/2 flex-col justify-between p-12 bg-secondary border-r border-border relative overflow-hidden">
-        {/* Background Accent */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+    <div style={{ minHeight: "100vh", display: "flex", backgroundColor: "#0f172a", color: "white", fontFamily: "sans-serif" }}>
+      
+      {/* Branding Section (الجزء الأيسر) */}
+      <div style={{ 
+        flex: 1.2, // زيادة مساحة الجزء الأيسر ليتناسب مع حجم الشعار
+        padding: "60px", 
+        display: "flex", 
+        flexDirection: "column", 
+        justifyContent: "center", 
+        borderRight: "1px solid #1e293b",
+        background: "radial-gradient(circle at 30% 50%, #1e293b 0%, #0f172a 100%)" // تدرج خفيف لإبراز الشعار
+      }}>
         
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded bg-primary flex items-center justify-center">
-              <Zap className="w-6 h-6 text-background fill-current" />
-            </div>
-            <h1 className="text-3xl font-display font-bold text-foreground tracking-widest">SARI</h1>
-          </div>
-          
-          <h2 className="text-5xl font-display font-bold text-foreground leading-tight mb-6">
-            Intelligent Electrical <br />
-            <span className="text-primary">Safety Systems</span>
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-md leading-relaxed">
-            Real-time monitoring, AI-driven hazard detection, and instant alerting for safer electrical infrastructure.
-          </p>
+        {/* الشعار - حجم كبير جداً وبارز */}
+        <div style={{ marginBottom: "50px", display: "flex", justifyContent: "flex-start" }}>
+          <img 
+            src="/logo.png" 
+            alt="Sari Logo" 
+            style={{ 
+              height: "400px", // حجم ضخم كما طلبت
+              width: "auto",
+              maxWidth: "95%", 
+              objectFit: "contain",
+              // تأثير الظل المضيء لجعل الشعار بارزاً (Pop-out effect)
+              filter: "drop-shadow(0px 0px 30px rgba(34, 211, 238, 0.3))" 
+            }} 
+          />
         </div>
 
-        <div className="relative z-10 grid grid-cols-2 gap-8">
-          <div className="flex items-start gap-4">
-             <div className="p-2 rounded bg-emerald-500/10 text-emerald-500">
-               <ShieldCheck className="w-6 h-6" />
-             </div>
-             <div>
-               <h3 className="font-bold text-foreground">AI Detection</h3>
-               <p className="text-sm text-muted-foreground mt-1">Predictive analysis prevents accidents before they happen.</p>
-             </div>
-          </div>
-        </div>
+        <h2 style={{ fontSize: "3rem", fontWeight: "bold", marginBottom: "20px", lineHeight: "1.2" }}>
+          Intelligent Electrical <br />
+          <span style={{ color: "#22d3ee" }}>Safety Systems</span>
+        </h2>
+        <p style={{ fontSize: "1.3rem", color: "#94a3b8", maxWidth: "550px", lineHeight: "1.6" }}>
+          Real-time monitoring and AI-driven hazard detection.
+        </p>
       </div>
 
-      {/* Right Panel - Login */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Access Dashboard</h2>
-            <p className="text-sm text-muted-foreground mt-2">Sign in to view real-time diagnostics</p>
-          </div>
-
-          <div className="grid gap-4">
-            <div className="bg-card p-6 rounded-xl border border-border shadow-lg">
-              <p className="text-sm text-muted-foreground mb-6 text-center">
-                Use your organization credentials to access the secure monitoring environment.
-              </p>
-              
-              <a 
-                href="/api/login"
-                className="w-full flex items-center justify-center gap-3 bg-primary text-primary-foreground font-semibold py-3 px-4 rounded-lg hover:bg-primary/90 hover:-translate-y-0.5 transition-all shadow-lg shadow-primary/20"
-              >
-                Sign In with Replit
-                <span aria-hidden="true">→</span>
-              </a>
+      {/* Form Section (الجزء الأيمن) */}
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "40px" }}>
+        <div style={{ backgroundColor: "#1e293b", padding: "45px", borderRadius: "28px", width: "100%", maxWidth: "420px", border: "1px solid #334155", boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}>
+          <h2 style={{ textAlign: "center", marginBottom: "35px", fontSize: "1.8rem" }}>
+            {isLogin ? "Access Dashboard" : "Create Account"}
+          </h2>
+          
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "25px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <label style={{ color: "#94a3b8", fontSize: "0.9rem" }}>Username</label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                style={{ padding: "14px", borderRadius: "12px", border: "1px solid #334155", backgroundColor: "#0f172a", color: "white", fontSize: "1rem", outline: "none" }}
+                required
+              />
             </div>
-          </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <label style={{ color: "#94a3b8", fontSize: "0.9rem" }}>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ padding: "14px", borderRadius: "12px", border: "1px solid #334155", backgroundColor: "#0f172a", color: "white", fontSize: "1rem", outline: "none" }}
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isProcessing}
+              style={{ 
+                padding: "16px", 
+                borderRadius: "12px", 
+                border: "none", 
+                backgroundColor: "#06b6d4", 
+                color: "black", 
+                fontWeight: "bold", 
+                cursor: "pointer", 
+                fontSize: "1.1rem",
+                transition: "all 0.2s" 
+              }}
+              onMouseOver={(e) => e.currentTarget.style.backgroundColor = "#22d3ee"}
+              onMouseOut={(e) => e.currentTarget.style.backgroundColor = "#06b6d4"}
+            >
+              {isProcessing ? <Loader2 className="animate-spin mx-auto" /> : (isLogin ? "Sign In" : "Register")}
+            </button>
+            
+            <button 
+              type="button"
+              onClick={() => setIsLogin(!isLogin)}
+              style={{ background: "none", border: "none", color: "#22d3ee", cursor: "pointer", textDecoration: "underline", fontSize: "0.95rem" }}>
+              {isLogin ? "Don't have an account? Register" : "Already have an account? Login"}
+            </button>
+          </form>
         </div>
       </div>
     </div>

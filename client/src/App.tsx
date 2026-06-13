@@ -11,6 +11,7 @@ import Dashboard from "@/pages/Dashboard";
 import AlertsPage from "@/pages/Alerts";
 import AnalyticsPage from "@/pages/Analytics";
 import Login from "@/pages/Login";
+import EnergyTips from "@/pages/EnergyTips";
 
 // Protected Route Wrapper
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -50,6 +51,10 @@ function Router() {
       </Route>
       <Route path="/analytics">
         <ProtectedRoute component={AnalyticsPage} />
+      </Route>
+          
+      <Route path="/tips">
+        <ProtectedRoute component={EnergyTips} />
       </Route>
 
       {/* Fallback */}

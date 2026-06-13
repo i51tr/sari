@@ -29,7 +29,7 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">
-              Welcome back, <span className="text-primary">{user?.firstName || 'Engineer'}</span>
+              Welcome back, <span className="text-primary">{user?.firstName || 'User'}</span>
             </h1>
             <p className="text-muted-foreground mt-1">Real-time monitoring and safety diagnostics.</p>
           </div>
